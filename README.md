@@ -265,3 +265,41 @@ One row per account in `test_accounts.parquet`:
 The time window should capture when you believe the mule activity occurred. Primary scoring is on `is_mule`. Time window accuracy is scored separately as a bonus metric using temporal IoU (Intersection over Union) against the ground truth activity period.
 
 Good luck.
+
+## How to Run
+
+### 1. Install dependencies
+
+```bash
+python -m venv .venv
+source .venv/bin/activate      # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+```
+
+### 2. Place the data
+
+Put the competition data files (see [Data Files](#data-files)) in the repository root, next to the scripts. Every script resolves paths relative to its own location, so the layout must be:
+
+```
+.
+├── 01_explore_data.py
+├── 02_feature_engineering.py
+├── 03_train_model.py
+├── 04_generate_submission.py
+├── customers.parquet
+├── accounts.parquet
+├── ...                         # other *.parquet files
+├── transactions/batch-*/part_*.parquet
+└── transactions_additional/batch-*/part_*.parquet
+```
+
+### 3. Run the pipeline in order
+
+| Step | Command | Output |
+|---|---|---|
+| EDA (optional) | `python 01_explore_data.py > output/eda_output.txt` | `output/eda_output.txt` (data profile) |
+| Feature engineering | `python 02_feature_engineering.py` | `output/features.parquet`, `output/monthly_txn_*.parquet` |
+| Training | `python 03_train_model.py` | `output/predictions.parquet`, `output/oof_predictions.csv`, `output/cv_results.json` |
+| Submission | `python 04_generate_submission.py` | `submission.csv` |
+
+Feature engineering streams through ~800M transaction rows and is the slowest step. Steps 3 and 4 only need `output/` plus `train_labels.parquet` and `test_accounts.parquet`, so they can be re-run without the raw transaction data.
